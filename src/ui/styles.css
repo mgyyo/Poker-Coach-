@@ -15,8 +15,8 @@
   --card-bg: #f3f4f6;
   --suit-s: #1b1f24;
   --suit-h: #d1242f;
-  --suit-d: #1f6feb;
-  --suit-c: #1a7f37;
+  --suit-d: #d1242f;
+  --suit-c: #1b1f24;
   --radius: 12px;
   --tabbar: 58px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -436,39 +436,76 @@ p {
   min-height: 54px;
 }
 
-.picker-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.picker-area {
+  position: relative;
 }
 
-.picker-block {
+.rank-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  align-content: start;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
 }
 
-.pick {
-  height: 44px;
-  border-radius: 7px;
+.rank-btn {
+  height: 62px;
+  border-radius: 10px;
   background: var(--card-bg);
+  color: #111;
+  font-size: 26px;
   font-weight: 800;
-  font-size: 17px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
 }
 
-.pick.sel {
-  outline: 3px solid var(--gold);
-  outline-offset: -3px;
+.rank-btn:active:not(:disabled) {
   background: #fff3c4;
 }
 
-.pick:disabled {
-  opacity: 0.12;
+.rank-btn:disabled {
+  opacity: 0.15;
+}
+
+.suit-pop {
+  position: absolute;
+  inset: -4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: center;
+  animation: fade 0.1s ease-out;
+}
+
+.suit-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.suit-btn {
+  height: 96px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.suit-btn .r {
+  font-size: 28px;
+}
+
+.suit-btn .s {
+  font-size: 34px;
+  margin-top: 4px;
+}
+
+.suit-btn:disabled {
+  opacity: 0.15;
 }
 
 /* ---------- Bottom sheet ---------- */

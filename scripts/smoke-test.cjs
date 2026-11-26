@@ -30,7 +30,10 @@ function helpers(page) {
   return {
     tap: (text, exact = false) => page.getByRole('button', { name: text, exact }).first().click(),
     pick: async (...cards) => {
-      for (const c of cards) await page.locator(`.sheet button.pick[aria-label="${c}"]`).click();
+      for (const c of cards) {
+        await page.locator(`.sheet button.rank-btn[data-rank="${c[0]}"]`).click();
+        await page.locator(`.sheet .suit-pop button[aria-label="${c}"]`).click();
+      }
       await page.waitForSelector('.sheet', { state: 'detached' });
     },
     key: async (...ks) => {

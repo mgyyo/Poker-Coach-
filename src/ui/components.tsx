@@ -61,8 +61,8 @@ export function Sheet({
 }
 
 /**
- * Pick cards with one tap each. Closes by itself once `count` cards are picked.
- * Tap a picked card again (in the grid or the slots) to remove it.
+ * Pick cards: tap a rank (A, K, Q...), then tap the suit in the pop-up.
+ * Closes by itself once `count` cards are picked. Tap a picked card at the top to remove it.
  */
 export function CardPicker({
   title,
@@ -82,54 +82,70 @@ export function CardPicker({
   extra?: ReactNode;
 }) {
   const [sel, setSel] = useState<Card[]>(initial.slice(0, count));
-  const usedSet = new Set(used);
+  const [rank, setRank] = useState<string | null>(null);
+  const taken = new Set([...used, ...sel]);
+  const full = sel.length >= count;
 
-  const toggle = (c: Card) => {
-    if (sel.includes(c)) {
-      setSel(sel.filter((x) => x !== c));
-      return;
-    }
-    if (sel.length >= count) return;
+  const add = (c: Card) => {
+    setRank(null);
+    if (full || taken.has(c)) return;
     const next = [...sel, c];
     setSel(next);
     if (next.length === count) onDone(next);
   };
 
-  const block = (ranks: string) => (
-    <div className="picker-block">
-      {[...ranks].flatMap((r) =>
-        [...SUITS].map((s) => {
-          const c = r + s;
-          const isSel = sel.includes(c);
-          return (
-            <button
-              key={c}
-              className={`pick suit-${s}${isSel ? ' sel' : ''}`}
-              disabled={usedSet.has(c) && !isSel}
-              onClick={() => toggle(c)}
-              aria-label={c}
-            >
-              {rankLabel(r)}
-              <span>{SUIT_SYMBOL[s]}</span>
-            </button>
-          );
-        }),
-      )}
-    </div>
-  );
-
   return (
     <Sheet title={title} onClose={onClose}>
       <div className="picker-slots">
         {Array.from({ length: count }, (_, i) => (
-          <button key={i} onClick={() => sel[i] && setSel(sel.filter((x) => x !== sel[i]))}>
+          <button key={i} onClick={() => sel[i] && setSel(sel.filter((x) => x !== sel[i]))} aria-label={sel[i] ? `Remove ${sel[i]}` : 'Empty'}>
             <PlayingCard card={sel[i]} />
           </button>
         ))}
       </div>
-      <div className="picker-grid">
-        {block(RANKS_HIGH_FIRST.slice(0, 7))}
-        {block(RANKS_HIGH_FIRST.slice(7))}
+      <div className="picker-area">
+        <div className="rank-grid">
+          {[...RANKS_HIGH_FIRST].map((r) => {
+            const left = [...SUITS].filter((s) => !taken.has(r + s)).length;
+            return (
+              <button
+                key={r}
+                className="rank-btn"
+                data-rank={r}
+                aria-label={`Rank ${rankLabel(r)}`}
+                disabled={left === 0 || full}
+                onClick={() => setRank(r)}
+              >
+                {rankLabel(r)}
+              </button>
+            );
+          })}
+        </div>
+        {rank && (
+          <div className="suit-pop" onClick={() => setRank(null)}>
+            <div className="small muted">Which suit?</div>
+            <div className="suit-row" onClick={(e) => e.stopPropagation()}>
+              {[...SUITS].map((s) => {
+                const c = rank + s;
+                return (
+                  <button
+                    key={s}
+                    className={`suit-btn suit-${s}`}
+                    aria-label={c}
+                    disabled={taken.has(c)}
+                    onClick={() => add(c)}
+                  >
+                    <span className="r">{rankLabel(rank)}</span>
+                    <span className="s">{SUIT_SYMBOL[s]}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button className="btn ghost" onClick={() => setRank(null)}>
+              ← Back
+            </button>
+          </div>
+        )}
       </div>
       <div className="btn-row" style={{ marginTop: 10 }}>
         <button className="btn ghost" onClick={() => setSel([])}>
