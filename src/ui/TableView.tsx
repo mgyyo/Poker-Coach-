@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { setButton, startNextHand, updateSeats, updateSettings } from '../app/sessionOps';
-import { update } from '../app/store';
+import { update, useApp } from '../app/store';
+import { playerType, pfrPct, vpipPct } from '../app/stats';
+import { statsFor } from '../coach/useCoach';
 import type { Session } from '../app/types';
 import type { AnteMode } from '../poker/engine';
 import { formatBB, formatChips, formatNet } from '../poker/format';
@@ -15,6 +17,7 @@ export function TableView({ session }: { session: Session }) {
   const button = buttonFor(session.seats, session.button, false);
   const last = session.lastResult;
   const heroSeatInfo = session.seats.find((s) => s.seat === session.heroSeat)!;
+  const stats = useApp((s) => s.stats);
 
   return (
     <div className="screen">
@@ -64,6 +67,18 @@ export function TableView({ session }: { session: Session }) {
               {!s.empty && !s.sittingOut && s.stack <= 0 && (
                 <span className="neg-num small"> · {session.gameType === 'tournament' ? 'out' : 'no chips'}</span>
               )}
+              {!s.empty &&
+                (() => {
+                  const st = statsFor(stats, session, s.seat, s.name);
+                  if (!st || st.hands === 0) return null;
+                  const type = playerType(st);
+                  return (
+                    <span className="seat-sub" style={{ fontSize: 12 }}>
+                      {type ? `${type.label} · ` : ''}plays {vpipPct(st)}% · raises {pfrPct(st)}% · {st.hands}{' '}
+                      {st.hands === 1 ? 'hand' : 'hands'}
+                    </span>
+                  );
+                })()}
             </span>
             {!s.empty && (
               <span className="right" style={{ textAlign: 'right' }}>

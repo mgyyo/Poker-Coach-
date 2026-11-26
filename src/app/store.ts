@@ -8,12 +8,14 @@ import {
   deleteKV,
   getKV,
   getSession,
+  listHands,
   requestPersistentStorage,
   saveHandAndSession,
   saveSession,
   setKV,
 } from '../storage/db';
 import { finishHand, startNextHand } from './sessionOps';
+import { type PlayerStats, addHand, computeStats } from './stats';
 import type { Session } from './types';
 
 export interface AppState {
@@ -22,9 +24,11 @@ export interface AppState {
   toast: { id: number; text: string; kind: 'error' | 'info' } | null;
   /** Bumped whenever a hand is saved, so history can refresh. */
   historyVersion: number;
+  /** Player statistics from all saved hands. */
+  stats: Map<string, PlayerStats>;
 }
 
-let state: AppState = { loading: true, session: null, toast: null, historyVersion: 0 };
+let state: AppState = { loading: true, session: null, toast: null, historyVersion: 0, stats: new Map() };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<AppState>) {
@@ -72,6 +76,12 @@ export async function initStore() {
     console.error(e);
     set({ loading: false });
     showToast('Could not open saved data: ' + errorText(e), 'error');
+  }
+  try {
+    set({ stats: computeStats(await listHands()) });
+  } catch (e) {
+    console.error(e);
+    showToast('Could not load player stats: ' + errorText(e), 'error');
   }
   void requestPersistentStorage();
 }
@@ -127,7 +137,11 @@ export async function completeHand(dealNext: boolean): Promise<boolean> {
       showToast(errorText(e), 'error');
     }
   }
-  set({ session: next });
+  const stats = new Map(
+    [...state.stats].map(([k, v]) => [k, { ...v }] as [string, PlayerStats]),
+  );
+  addHand(stats, result.record);
+  set({ session: next, stats });
   try {
     await saveHandAndSession(result.record, next);
     set({ historyVersion: state.historyVersion + 1 });

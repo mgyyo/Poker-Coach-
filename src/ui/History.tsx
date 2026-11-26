@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { handText } from '../app/handText';
 import { showToast, useApp } from '../app/store';
 import type { HandRecord, Session } from '../app/types';
+import { HERO_KEY, computeStats, pfrPct, vpipPct } from '../app/stats';
 import { formatChips, formatNet } from '../poker/format';
 import { deleteHand, listHands, listSessions } from '../storage/db';
 import { CardRow, Sheet } from './components';
@@ -59,6 +60,7 @@ export function History() {
       <h1>History</h1>
       {groups.map(({ session, hands: list }) => {
         const net = list.reduce((sum, h) => sum + (h.heroNet ?? 0), 0);
+        const me = computeStats(list).get(HERO_KEY);
         return (
           <div key={list[0].sessionId}>
             <h2 className="row">
@@ -67,6 +69,12 @@ export function History() {
                 {list.length} {list.length === 1 ? 'hand' : 'hands'} · {formatNet(net)}
               </span>
             </h2>
+            {me && me.hands > 0 && (
+              <p className="small muted" style={{ margin: '-4px 0 8px' }}>
+                You played {vpipPct(me)}% of your hands and raised first {pfrPct(me)}%. (Winning players usually
+                play about 20–30% and raise most of those.)
+              </p>
+            )}
             {list.map((h) => (
               <button key={h.id} className="list-item" onClick={() => setOpen(h)}>
                 <span className="muted" style={{ width: 34 }}>

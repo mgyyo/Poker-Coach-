@@ -60,6 +60,8 @@ async function cashHands(browser) {
   expect('UTG acts first', await who(), 'Seat 4');
   await tap('To you');
   expect('skip to you', await who(), 'Your turn');
+  await page.waitForSelector('.coach-advice >> text=Raise to 250');
+  expect('coach suggests a raise with AK on the button', (await page.locator('.btn.suggested').textContent()).includes('Raise'), true);
   await tap('Raise…');
   await page.locator('.sheet .presets button', { hasText: '3x' }).click();
   expect('SB owes 250', await toCall(), '250');
@@ -67,6 +69,8 @@ async function cashHands(browser) {
   await tap('Call');
   await page.waitForSelector('.sheet >> text=Flop');
   await pick('Ah', '7c', '2d');
+  await page.waitForSelector('.coach-stats .v.good');
+  console.log('  ✓ coach shows a win chance after the flop');
   expect('hand strength shown', await page.locator('.felt .made').textContent(), 'Pair of Aces');
   expect('BB acts first after the flop', await who(), 'Seat 3');
   await tap('Check', true);

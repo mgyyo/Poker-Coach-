@@ -12,7 +12,10 @@ import {
   undoAction,
   usedCards,
 } from '../app/sessionOps';
-import { completeHand, update } from '../app/store';
+import { completeHand, update, useApp } from '../app/store';
+import { type PlayerStats, playerType, vpipPct } from '../app/stats';
+import { statsFor, useCoach } from '../coach/useCoach';
+import { type AdviceAction, adviceToAction } from '../poker/advice';
 import type { Session } from '../app/types';
 import type { Card } from '../poker/cards';
 import {
@@ -32,6 +35,7 @@ import { describePartial } from '../poker/evaluator';
 import { formatBB, formatChips, formatExact, keypadInput, parseAmount } from '../poker/format';
 import { handNames } from '../poker/showdown';
 import { betPresets } from '../poker/sizing';
+import { CoachSheet, CoachStrip } from './Coach';
 import { CardPicker, CardRow, Keypad, Sheet } from './components';
 
 type SheetState =
@@ -41,7 +45,8 @@ type SheetState =
   | { kind: 'amount' }
   | { kind: 'seat'; seat: number }
   | { kind: 'shown'; seat: number }
-  | { kind: 'menu' };
+  | { kind: 'menu' }
+  | { kind: 'coach' };
 
 const STREET_NAME = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River' } as const;
 
@@ -53,6 +58,8 @@ export function HandView({ session }: { session: Session }) {
   const heroP = state.players.find((p) => p.seat === hero) ?? null;
   const [sheet, setSheet] = useState<SheetState>(null);
   const bb = h.config.bb;
+  const stats = useApp((s) => s.stats);
+  const coach = useCoach(session, state, stats);
 
   // Open the card pickers by themselves at the right moments (once each).
   const autoOpened = useRef(new Set<string>());
@@ -129,15 +136,32 @@ export function HandView({ session }: { session: Session }) {
       ) : (
         <div className="seats">
           {state.players.map((p) => (
-            <SeatRow key={p.seat} p={p} state={state} isHero={p.seat === hero} heroCards={h.heroCards} onTap={() => onSeatTap(p)} />
+            <SeatRow
+              key={p.seat}
+              p={p}
+              state={state}
+              isHero={p.seat === hero}
+              heroCards={h.heroCards}
+              stat={p.seat === hero ? undefined : statsFor(stats, session, p.seat, p.name)}
+              onTap={() => onSeatTap(p)}
+            />
           ))}
         </div>
       )}
 
+      {state.phase === 'betting' && coach && (
+        <CoachStrip
+          view={coach}
+          onOpen={() => setSheet({ kind: 'coach' })}
+          onCards={() => setSheet({ kind: 'hero' })}
+          onDo={(a) => legal && act([adviceToAction(a, legal)])}
+        />
+      )}
       {state.phase === 'betting' && legal && (
         <ActionBar
           state={state}
           legal={legal}
+          suggested={coach?.advice?.action ?? null}
           heroSeat={heroP && !heroP.folded && !heroP.allIn ? hero : null}
           canUndo={h.actions.length > 0}
           onAct={act}
@@ -217,6 +241,9 @@ export function HandView({ session }: { session: Session }) {
           </button>
         </Sheet>
       )}
+      {sheet?.kind === 'coach' && coach && (
+        <CoachSheet view={coach} session={session} state={state} stats={stats} onClose={() => setSheet(null)} />
+      )}
       {sheet?.kind === 'menu' && (
         <Sheet title={`Hand #${h.number}`} onClose={() => setSheet(null)}>
           <div className="stack-gap">
@@ -278,16 +305,19 @@ function SeatRow({
   state,
   isHero,
   heroCards,
+  stat,
   onTap,
 }: {
   p: PlayerState;
   state: HandState;
   isHero: boolean;
   heroCards: Card[];
+  stat?: PlayerStats;
   onTap: () => void;
 }) {
   const turn = state.toAct === p.seat;
   const tag = actionTag(state, p);
+  const type = stat ? playerType(stat) : null;
   return (
     <button className={`seat${turn ? ' turn' : ''}${p.folded ? ' folded' : ''}`} onClick={onTap}>
       <span className="pos">{p.position === 'BTN' ? <span className="pos-btn">BTN</span> : p.position}</span>
@@ -296,6 +326,11 @@ function SeatRow({
         {isHero && heroCards.length === 2 && (
           <span style={{ marginLeft: 6, verticalAlign: 'middle' }}>
             <CardRow cards={heroCards} slots={2} small />
+          </span>
+        )}
+        {stat && stat.hands > 0 && (
+          <span className="seat-sub">
+            {type ? `${type.label} · ` : ''}plays {vpipPct(stat)}% · {stat.hands}h
           </span>
         )}
       </span>
@@ -312,11 +347,13 @@ function ActionBar({
   canUndo,
   onAct,
   onRaise,
+  suggested,
 }: {
   state: HandState;
   legal: LegalActions;
   heroSeat: number | null;
   canUndo: boolean;
+  suggested: AdviceAction | null;
   onAct: (a: Action[]) => boolean;
   onRaise: () => void;
 }) {
@@ -325,6 +362,8 @@ function ActionBar({
   const seat = legal.seat;
   const skip = heroSeat != null && !isHero ? fastForwardTo(state, heroSeat) : null;
   const skipVerb = state.currentBet > 0 ? 'fold' : 'check';
+  const hint = (a: AdviceAction | AdviceAction[]) =>
+    suggested && (Array.isArray(a) ? a.includes(suggested) : a === suggested) ? ' suggested' : '';
   const allIn = () =>
     onAct([
       legal.canBetOrRaise
@@ -345,22 +384,22 @@ function ActionBar({
       </div>
       <div className="btn-row">
         {legal.canCall && (
-          <button className="btn big fold" onClick={() => onAct([{ seat, kind: 'fold' }])}>
+          <button className={`btn big fold${hint('fold')}`} onClick={() => onAct([{ seat, kind: 'fold' }])}>
             Fold
           </button>
         )}
         {legal.canCheck ? (
-          <button className="btn big call" onClick={() => onAct([{ seat, kind: 'check' }])}>
+          <button className={`btn big call${hint('check')}`} onClick={() => onAct([{ seat, kind: 'check' }])}>
             Check
           </button>
         ) : (
-          <button className="btn big call col" onClick={() => onAct([{ seat, kind: 'call' }])}>
+          <button className={`btn big call col${hint('call')}`} onClick={() => onAct([{ seat, kind: 'call' }])}>
             {legal.callIsAllIn ? 'Call all-in' : 'Call'}
             <span className="sub">{formatChips(legal.toCall)}</span>
           </button>
         )}
         {legal.canBetOrRaise && (
-          <button className="btn big raise" onClick={onRaise}>
+          <button className={`btn big raise${hint(['bet', 'raise'])}`} onClick={onRaise}>
             {legal.isBet ? 'Bet…' : 'Raise…'}
           </button>
         )}
@@ -378,7 +417,7 @@ function ActionBar({
           </button>
         )}
         {legal.canBetOrRaise && (
-          <button className="btn allin col" onClick={allIn}>
+          <button className={`btn allin col${hint('allin')}`} onClick={allIn}>
             All-in
             <span className="sub">{formatChips(legal.maxTo)}</span>
           </button>

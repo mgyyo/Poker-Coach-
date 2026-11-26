@@ -975,3 +975,139 @@ p {
   font-weight: 900;
   font-size: 13px;
 }
+
+/* ---------- Coach ---------- */
+
+.coach {
+  flex: none;
+  background: #121a24;
+  border-top: 1px solid var(--line);
+  padding: 6px 10px 2px;
+}
+
+.coach-empty {
+  width: 100%;
+  min-height: 48px;
+  color: var(--gold);
+  font-weight: 700;
+  padding: 10px;
+}
+
+.coach-stats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+}
+
+.coach-stats .stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.coach-stats .k {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.coach-stats .v {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.coach-stats .v.small-v {
+  font-size: 16px;
+  padding-top: 3px;
+}
+
+.coach-stats .v.good {
+  color: var(--accent-strong);
+}
+
+.coach-stats .v.bad {
+  color: #ff7b72;
+}
+
+.coach-stats .more {
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.coach-advice {
+  border-top: 1px dashed var(--line);
+  padding: 6px 0 4px;
+}
+
+.coach-advice .reason {
+  font-size: 13px;
+  color: #c9d3dd;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.star {
+  color: var(--gold);
+}
+
+.close-tag {
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--panel3);
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+.do-it {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.btn.suggested {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+
+.btn.suggested::after {
+  content: '★';
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.btn {
+  position: relative;
+}
+
+.seat-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.num-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.num-row:last-child {
+  border-bottom: none;
+}

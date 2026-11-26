@@ -55,6 +55,11 @@ const POPCOUNT = new Uint8Array(8192);
   }
 })();
 
+/** Does this 13-bit rank mask (bit 0 = deuce ... bit 12 = ace) contain a straight? */
+export function maskHasStraight(mask: number): boolean {
+  return STRAIGHT_HIGH[mask & 8191] >= 0;
+}
+
 function score(cat: number, k1 = 0, k2 = 0, k3 = 0, k4 = 0, k5 = 0): number {
   return (cat << 20) | (k1 << 16) | (k2 << 12) | (k3 << 8) | (k4 << 4) | k5;
 }
