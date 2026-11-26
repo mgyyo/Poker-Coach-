@@ -373,7 +373,7 @@ function ActionBar({
           <button className="btn ghost col" onClick={() => onAct(skip)}>
             ⏭ To you
             <span className="sub">
-              {skip.length} {skip.length === 1 ? 'player' : 'players'} {skipVerb}
+              {skip.length === 1 ? `1 player ${skipVerb}s` : `${skip.length} players ${skipVerb}`}
             </span>
           </button>
         )}
